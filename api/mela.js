@@ -10,6 +10,14 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: 'Database is not configured yet.' });
   }
   if (req.method === 'GET') {
+    if (req.query?.stats === '1') {
+      const { data, error } = await supabase.from('mela_submissions').select('form,payload');
+      if (error) return res.status(500).json({ error: 'Could not load summary.' });
+      const registrations = data.filter(row => row.form === 'register').length;
+      const intake = data.filter(row => row.form === 'intake');
+      const books = intake.reduce((sum, row) => sum + Number(row.payload?.Quantity || 0), 0);
+      return res.status(200).json({ families: registrations, books, points: 0 });
+    }
     if (!process.env.MELA_ADMIN_TOKEN || req.headers['x-admin-token'] !== process.env.MELA_ADMIN_TOKEN) {
       return res.status(401).json({ error: 'Admin access required.' });
     }
